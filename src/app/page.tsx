@@ -1,63 +1,114 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Navbar } from "@/components/Navbar";
 
 export default function Home() {
+  const router = useRouter();
+  const [displayName, setDisplayName] = useState("");
+  const [jamLink, setJamLink] = useState("");
+  const [error, setError] = useState("");
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const jamLinkInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const savedUsername = localStorage.getItem("jamchat_username");
+    if (savedUsername) {
+      setDisplayName(savedUsername);
+      jamLinkInputRef.current?.focus();
+    } else {
+      nameInputRef.current?.focus();
+    }
+  }, []);
+
+  const extractRoomId = (link: string): string | null => {
+    const match = link.match(/spotify\.link\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : null;
+  };
+
+  const handleJoinRoom = () => {
+    setError("");
+
+    if (!displayName.trim()) {
+      setError("Please enter a display name");
+      return;
+    }
+
+    if (!jamLink.trim()) {
+      setError("Please paste a Spotify Jam link");
+      return;
+    }
+
+    const roomId = extractRoomId(jamLink);
+    if (!roomId) {
+      setError("Invalid Spotify Jam link");
+      return;
+    }
+
+    localStorage.setItem("jamchat_username", displayName);
+
+    router.push(`/room/${roomId}`);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="flex min-h-screen flex-col bg-white font-sans dark:bg-[#191414]">
+      <Navbar />
+      <main className="flex flex-1 items-center justify-center">
+        <div className="flex w-full max-w-md flex-col gap-6 p-8">
+          <div className="flex flex-col items-center gap-2">
+            <h1 className="text-4xl font-bold text-black dark:text-white">
+              JamChat
+            </h1>
+            <p className="text-base text-[#535353] dark:text-[#B3B3B3]">
+              Self-destructing chat for Spotify Jams
+            </p>
+            <p className="text-sm text-[#535353] dark:text-[#B3B3B3]">
+              Messages auto-delete after 5 hours of inactivity
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-4">
+          <input
+            ref={nameInputRef}
+            type="text"
+            placeholder="Enter display name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleJoinRoom();
+            }}
+            className="rounded-lg border border-[#535353] bg-white px-4 py-3 text-black placeholder-[#B3B3B3] focus:border-[#1DB954] focus:outline-none dark:bg-[#191414] dark:text-white"
+            maxLength={20}
+          />
+
+          <input
+            ref={jamLinkInputRef}
+            type="text"
+            placeholder="Paste Spotify Jam link"
+            value={jamLink}
+            onChange={(e) => setJamLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleJoinRoom();
+            }}
+            className="rounded-lg border border-[#535353] bg-white px-4 py-3 text-black placeholder-[#B3B3B3] focus:border-[#1DB954] focus:outline-none dark:bg-[#191414] dark:text-white"
+          />
+
+          {error && (
+            <p className="text-sm text-red-500">{error}</p>
+          )}
+
+          <button
+            onClick={handleJoinRoom}
+            className="rounded-lg bg-[#1DB954] px-6 py-3 font-semibold !text-white transition-colors hover:bg-[#1ed760]"
+          >
+            Join Room
+          </button>
+
+          <p className="text-center text-xs text-[#535353] dark:text-[#B3B3B3]">
+            Example: https://spotify.link/u9KGLbTzSYb
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
         </div>
       </main>
     </div>
